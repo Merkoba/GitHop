@@ -1,6 +1,8 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
+    <meta charset="utf-8">
+    <title>GitHop</title>
     <link rel="stylesheet" href="css/style.css">
     <script src="js/libs/ace.js"></script>
     <script src="js/libs/jdenticon.js"></script>
@@ -19,34 +21,99 @@
     <div id="main">
       <div id="top_container" class="unselectable">
         <div id="filter_container">
-          <input type="text" id="filter" autocomplete="off" placeholder="Filter">
-  
+          <input type="text" id="filter" autocomplete="off" placeholder="Filter by title or URL...">
+
           <div id="filter_buttons">
-            <button id="filter_btn_all" class="button button_2 actionbox" title="Show all items">All</button>
-            <button id="filter_btn_home" class="button button_2 actionbox" title="Go to the Homepage">Home</button>
-            <button id="filter_btn_editor" class="button button_2 actionbox" title="Open the Editor">?</button>
+            <button type="button" id="filter_btn_all" class="button button_2 actionbox" title="Clear filter and active buttons (Tab)">All</button>
+            <button type="button" id="filter_btn_home" class="button button_2 actionbox" title="Open homepage (Middle-click for background tab)">Home</button>
+            <button type="button" id="filter_btn_editor" class="button button_2 actionbox" title="Settings &amp; version">?</button>
           </div>
         </div>
-  
+
         <div id="buttons_container">
-          <div id="buttons_left" class="action">&lt;</div>
+          <button type="button" id="buttons_left" class="scroll_arrow action" title="Scroll buttons left" aria-label="Scroll left">&lsaquo;</button>
           <div id="buttons"></div>
-          <div id="buttons_right" class="action">&gt;</div>
+          <button type="button" id="buttons_right" class="scroll_arrow action" title="Scroll buttons right" aria-label="Scroll right">&rsaquo;</button>
         </div>
       </div>
 
-      <div id="list" class="unselectable"></div>
+      <div id="list" class="unselectable">
+        <div id="empty_state" class="hidden"></div>
+      </div>
+
+      <div id="status_bar" class="unselectable">
+        <span id="status_count"></span>
+        <span id="status_hints">Enter: open &middot; Middle-click: background tab &middot; Shift+click: combine filters</span>
+      </div>
     </div>
 
     <div id="editor_container" class="hidden">
-      <div id="editor_buttons">
-        <div id="editor_done" class="action underline unselectable">Done</div>
-        <div id="editor_defaults" class="action underline unselectable">Defaults</div>
-        <div id="editor_help" class="action underline unselectable">Help</div>
+      <div id="editor_buttons" class="unselectable">
+        <button type="button" id="editor_done" class="editor_btn editor_btn_primary" title="Save settings (Ctrl+S)">Save</button>
+        <button type="button" id="editor_cancel" class="editor_btn" title="Close without saving">Cancel</button>
+        <button type="button" id="editor_defaults" class="editor_btn" title="Reset all settings to defaults">Defaults</button>
+        <button type="button" id="editor_help" class="editor_btn" title="Show settings reference">Help</button>
         <div id="editor_info" class="float_right"></div>
       </div>
 
-      <div id="editor"></div>
+      <div id="editor_message" class="hidden"></div>
+
+      <div id="editor_workspace">
+        <div id="editor"></div>
+
+        <div id="editor_help_panel" class="hidden">
+          <div id="editor_help_header">
+            <strong>Settings Reference</strong>
+            <button type="button" id="editor_help_close" class="editor_btn">Close</button>
+          </div>
+          <dl class="help_list">
+            <dt><code>theme</code></dt>
+            <dd><code>"dark"</code> or <code>"light"</code>.</dd>
+
+            <dt><code>homepage</code></dt>
+            <dd>Root URL used to match open tabs and browser history, and opened by the Home button.</dd>
+
+            <dt><code>max_results</code></dt>
+            <dd>Maximum number of history entries to fetch (integer &ge; 1).</dd>
+
+            <dt><code>history_months</code></dt>
+            <dd>How many months of history to search. Use <code>0</code> for no time limit.</dd>
+
+            <dt><code>text_mode</code></dt>
+            <dd><code>"title"</code> or <code>"url"</code> — controls the text shown on each item.</dd>
+
+            <dt><code>max_text_length</code></dt>
+            <dd>Maximum number of characters displayed per item (integer &ge; 1).</dd>
+
+            <dt><code>max_favorites</code></dt>
+            <dd>Maximum number of saved favorites. Set to <code>0</code> to disable Favorites.</dd>
+
+            <dt><code>show_tabs</code> / <code>show_history</code></dt>
+            <dd>Toggle whether currently open tabs and/or browser history entries appear in the list.</dd>
+
+            <dt><code>tab_icon</code> / <code>history_icon</code></dt>
+            <dd>Optional text or emoji prefix displayed before tab or history items.</dd>
+
+            <dt><code>new_tab</code></dt>
+            <dd>When <code>true</code>, opens selected items in a new tab instead of replacing the current tab.</dd>
+
+            <dt><code>focus_tab</code></dt>
+            <dd>When <code>true</code>, switches directly to an already-open tab instead of opening a duplicate.</dd>
+
+            <dt><code>buttons</code></dt>
+            <dd>
+              Custom filter buttons. Each button needs a <code>name</code> and one or more match rules:
+              <ul>
+                <li><code>path</code> — substring that must appear in the URL.</li>
+                <li><code>title</code> — substring that must appear in the title.</li>
+                <li><code>hours</code> — visited within the last N hours.</li>
+                <li><code>level</code> — URL path depth (<code>0</code> for root, <code>1</code> for <code>user</code>, <code>2</code> for <code>user/repo</code>).</li>
+                <li><code>tooltip</code> — optional custom hover tooltip.</li>
+              </ul>
+            </dd>
+          </dl>
+        </div>
+      </div>
     </div>
     <script src="js/main/main.js" type="module"></script>
   </body>

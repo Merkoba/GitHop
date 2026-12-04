@@ -1,12 +1,40 @@
 // Get favorite local storage
 App.setup_favorites = function () {
-  App.favorites = App.get_local_storage(App.ls_favorites)
+  let stored = App.get_local_storage(App.ls_favorites)
 
-  if (App.favorites === null) {
+  if (!Array.isArray(stored)) {
     App.favorites = []
+    return
   }
 
-  App.favorites = App.favorites.slice(0, App.settings.max_favorites)
+  let seen = new Set()
+  let cleaned = []
+
+  for (let entry of stored) {
+    if (!entry || typeof entry.url !== `string` || !entry.url.trim()) {
+      continue
+    }
+
+    let url = App.clean_url(entry.url)
+    let key = url.toLowerCase()
+
+    if (seen.has(key)) {
+      continue
+    }
+
+    seen.add(key)
+
+    cleaned.push({
+      title: typeof entry.title === `string` ? entry.title : url,
+      url,
+    })
+
+    if (cleaned.length >= App.settings.max_favorites) {
+      break
+    }
+  }
+
+  App.favorites = cleaned
 }
 
 // Saves the favorite localStorage object
@@ -16,9 +44,15 @@ App.save_favorites = function () {
 
 // Add a favorite item
 App.add_favorite = function (item) {
-  // Remove from list first
+  if (App.settings.max_favorites <= 0) {
+    return
+  }
+
+  let item_key = item.url.toLowerCase()
+
+  // Remove existing entry first so it moves to the front
   for (let i = 0; i < App.favorites.length; i++) {
-    if (App.favorites[i].url === item.url) {
+    if (App.favorites[i].url.toLowerCase() === item_key) {
       App.favorites.splice(i, 1)
       break
     }
@@ -26,16 +60,18 @@ App.add_favorite = function (item) {
 
   item.favorite = true
   item.element.classList.add(`favorite`)
-  
-  let o = {}
-  o.title = item.title
-  o.url = item.url
+
+  let o = {
+    title: item.title,
+    url: item.url,
+  }
+
   App.favorites.unshift(o)
 
   let removed = App.favorites.slice(App.settings.max_favorites)
   App.favorites = App.favorites.slice(0, App.settings.max_favorites)
 
-  // Remove items that are no longer favorite
+  // Remove items that were evicted past max_favorites
   for (let r of removed) {
     let r_item = App.get_item_by_url(r.url)
 
@@ -57,10 +93,12 @@ App.remove_favorite = function (item) {
   item.favorite = false
   item.element.classList.remove(`favorite`)
 
+  let item_key = item.url.toLowerCase()
+
   for (let i = 0; i < App.favorites.length; i++) {
     let it = App.favorites[i]
 
-    if (it.url === item.url) {
+    if (it.url.toLowerCase() === item_key) {
       App.favorites.splice(i, 1)
       App.save_favorites()
       break

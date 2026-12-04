@@ -5,7 +5,7 @@ App.make_buttons = function () {
   function click_single (btn) {
     if (btn.activated) {
       let num = App.get_active_buttons().length
-      
+
       if (num === 1) {
         click_toggle(btn)
         return
@@ -26,32 +26,34 @@ App.make_buttons = function () {
   for (let button of App.buttons) {
     button.activated = false
     let el = document.createElement(`button`)
+    el.type = `button`
     el.textContent = button.name
     el.classList.add(`button`)
-    
+    el.setAttribute(`aria-pressed`, `false`)
+
     if (button.tooltip) {
       el.title = button.tooltip
     }
     else {
       let titles = []
 
-      if (button.path) {
-        titles.push(`Path ${button.path}`)
-      } 
-      
-      if (button.level) {
-        titles.push(`Level ${button.level}`)
-      } 
-      
-      if (button.hours) {
-        titles.push(`Hours ${button.hours}`)
+      if (button.path !== undefined) {
+        titles.push(`Path: ${button.path}`)
       }
 
-      if (button.title) {
-        titles.push(`Title ${button.title}`)
-      } 
+      if (button.level !== undefined) {
+        titles.push(`Level: ${button.level}`)
+      }
 
-      el.title = titles.join(`   |   `)
+      if (button.hours !== undefined) {
+        titles.push(`Last ${button.hours}h`)
+      }
+
+      if (button.title !== undefined) {
+        titles.push(`Title: ${button.title}`)
+      }
+
+      el.title = titles.join(` | `)
     }
 
     // Avoid reference problems
@@ -73,19 +75,25 @@ App.make_buttons = function () {
 
 // Get remembered mode state
 App.get_button_state = function () {
-  App.button_state = App.get_local_storage(App.ls_button_state)
+  let stored = App.get_local_storage(App.ls_button_state)
 
-  if (App.button_state === null) {
+  if (!Array.isArray(stored)) {
     App.button_state = []
+    return
   }
 
-  for (let name of App.button_state) {
+  App.button_state = stored
+  let saved = stored.slice()
+
+  for (let name of saved) {
     let btn = App.get_button(name)
 
-    if (btn) {
-      App.toggle_activate_button(btn)
+    if (btn && !btn.activated) {
+      App.toggle_activate_button(btn, false)
     }
   }
+
+  App.update_button_state()
 }
 
 // Saves the last mode localStorage object
@@ -103,53 +111,70 @@ App.setup_buttons = function () {
   let right = App.el(`#buttons_right`)
 
   buttons.addEventListener(`wheel`, function (e) {
-    let direction = e.deltaY > 0 ? `down` : `up`
+    if (e.deltaY === 0) {
+      return
+    }
 
-    if (direction === `down`) {
+    e.preventDefault()
+
+    if (e.deltaY > 0) {
       App.scroll_buttons_right()
     }
-    else if (direction === `up`) {
+    else {
       App.scroll_buttons_left()
     }
+  }, {passive: false})
+
+  left.addEventListener(`click`, function () {
+    App.scroll_buttons_left()
   })
 
-  if (buttons.scrollWidth <= buttons.clientWidth) {
-    left.classList.add(`hidden`)
-    right.classList.add(`hidden`)
-  }
-  else {
-    left.addEventListener(`click`, function () {
-      App.scroll_buttons_left()
-    })
-  
-    right.addEventListener(`click`, function () {
-      App.scroll_buttons_right()
-    })
+  right.addEventListener(`click`, function () {
+    App.scroll_buttons_right()
+  })
+}
+
+// Show or hide button bar scroll arrows based on actual overflow
+App.update_button_scroll_arrows = function () {
+  let buttons = App.el(`#buttons`)
+  let left = App.el(`#buttons_left`)
+  let right = App.el(`#buttons_right`)
+
+  left.classList.add(`hidden`)
+  right.classList.add(`hidden`)
+
+  if (buttons.scrollWidth > buttons.clientWidth + 1) {
+    left.classList.remove(`hidden`)
+    right.classList.remove(`hidden`)
   }
 }
 
 // Scroll buttons to the right
 App.scroll_buttons_right = function () {
-  App.el(`#buttons`).scrollLeft += 80
+  App.el(`#buttons`).scrollLeft += 100
 }
 
 // Scroll buttons to the left
 App.scroll_buttons_left = function () {
-  App.el(`#buttons`).scrollLeft -= 80
+  App.el(`#buttons`).scrollLeft -= 100
 }
 
 // Activate or de-activate a button
-App.toggle_activate_button = function (button) {
+App.toggle_activate_button = function (button, save = true) {
   if (button.activated) {
     button.element.classList.remove(`highlighted`)
   }
   else {
     button.element.classList.add(`highlighted`)
-    button.element.scrollIntoView({block: `nearest`})
+    button.element.scrollIntoView({block: `nearest`, inline: `nearest`})
   }
 
   button.activated = !button.activated
-  App.update_button_state()
+  button.element.setAttribute(`aria-pressed`, String(button.activated))
+
+  if (save) {
+    App.update_button_state()
+  }
 }
 
 // Get active mode by checking buttons
@@ -157,10 +182,8 @@ App.get_active_mode = function (mode) {
   let modes = []
 
   for (let button of App.buttons) {
-    if (button.activated) {
-      if (mode in button) {
-        modes.push(button[mode])
-      }
+    if (button.activated && (mode in button)) {
+      modes.push(button[mode])
     }
   }
 
@@ -182,10 +205,17 @@ App.update_button_state = function () {
 
 // De-activate all buttons
 App.deactivate_all_buttons = function () {
+  let changed = false
+
   for (let button of App.buttons) {
     if (button.activated) {
-      App.toggle_activate_button(button)
+      App.toggle_activate_button(button, false)
+      changed = true
     }
+  }
+
+  if (changed) {
+    App.update_button_state()
   }
 }
 

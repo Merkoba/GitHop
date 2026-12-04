@@ -1,165 +1,186 @@
-Currently a [Firefox addon](https://addons.mozilla.org/en-US/firefox/addon/githop/).
+# GitHop
 
-Find visited GitHub locations quickly using different filters.
+A fast [Firefox add-on](https://addons.mozilla.org/en-US/firefox/addon/githop/) for jumping straight to GitHub (or GitLab, or any configured site) pages from your open tabs and browser history.
 
-All the information is gathered from the browser's history, it does zero network requests.
+All data comes locally from Firefox's tabs and history APIs — GitHop makes **zero network requests**.
 
-![](https://i.imgur.com/jlnofQx.jpg)
+![GitHop popup](https://i.imgur.com/jlnofQx.jpg)
+
+## Features
+
+- **Instant search** across page titles and URLs with multi-word matching.
+- **Open tabs & browser history** combined in one deduplicated list, with optional prefix icons (e.g., 🟢 for open tabs) and smart tab focusing.
+- **Custom filter buttons** by URL path, page title, recency (`hours`), or URL depth (`level`), combinable with `Shift+Click`.
+- **Favorites** stored locally and toggled directly by clicking any item's icon.
+- **Dark and light themes** with a responsive single-row / stacked header.
+- **Customizable source** — works out of the box with GitHub, and can be pointed at GitLab, Codeberg, Gitea, or any other website via the built-in JSON settings editor.
+- **Fast lazy rendering** using `IntersectionObserver` so icons and heavy DOM details are only rendered as items scroll into view.
+
+## Installation
+
+### From Firefox Add-ons
+
+Install directly from [addons.mozilla.org](https://addons.mozilla.org/en-US/firefox/addon/githop/).
+
+### Load Locally for Development
+
+1. Clone this repository.
+2. Open `about:debugging#/runtime/this-firefox` in Firefox.
+3. Click **Load Temporary Add-on...** and select `manifest.json`.
+
+### Tip: Set a Global Shortcut
+
+GitHop registers a browser action command (`_execute_browser_action`). You can bind a keyboard shortcut to open the popup from anywhere via **about:addons → Gear icon → Manage Extension Shortcuts → GitHop**.
 
 ## Usage
 
-Use your mouse or keyboard. Use the filter to search for a specific item.
+Type immediately after opening the popup to filter results — space-separated words must all match across an item's title or URL.
 
-The filter works by checking the titles and urls.
+| Action | Behavior |
+| --- | --- |
+| **Click** / `Enter` | Open the selected item (focuses it if already open and `focus_tab` is enabled, otherwise opens in current or new tab per `new_tab`). |
+| **Middle-click** / `Ctrl+Enter` | Open the item in a new background tab without closing GitHop. |
+| `ArrowUp` / `ArrowDown` | Move selection up or down the list. |
+| `Tab` | Clear the filter input and deactivate all filter buttons (same as **All**). |
+| **Click a button** | Activate only that filter button (click again to deactivate). |
+| `Shift+Click` **a button** | Toggle a button without clearing other active buttons. |
+| **Mouse wheel** / `<` `>` | Scroll the button bar horizontally when buttons overflow. |
+| **Click an item's icon** | Toggle the item as a favorite. |
 
-Use the different buttons to refine your search.
+Active filter buttons are remembered between popup opens.
 
-Click or press Enter to go to an item's url.
+### Toolbar Buttons
 
-Middle-clicking an item opens it in a new tab without closing the app.
+- **All** — Deactivate all filter buttons and clear the search filter.
+- **Home** — Open the configured `homepage` in a new tab (middle-click to open in the background).
+- **?** — Open the JSON settings editor and view the current GitHop version.
 
-## Buttons
-These are used to refine the searches.
-For instance a button might specify that the url of items must contain "/commit/".
-More than 1 button can be active at a time by Shift-Clicking them.
-For instance you can have "Tag", "Day", and "2" active.
-Which would match the /tag/ path, 24 hours, and level 2.
-If more of the same type are selected, for instance Commits and Issues (path),
-it will check as an AND (it matches if Commits and Issues paths are present).
-All of these can be added, removed, or customized.
+## Filter Buttons
 
-## All Button
+Filter buttons refine the list by URL path, title, visit recency, or path depth.
 
-De-activate all buttons and clear the filter.
+Multiple buttons can be combined using `Shift+Click` — for example, combining **Tags** (`/tag/`), **Day** (last 24 hours), and **2** (path level 2).
 
-## Home Button
+- Multiple **`path`**, **`title`**, or **`hours`** buttons combine with **AND** (an item must satisfy all of them).
+- Multiple **`level`** buttons combine with **OR** (e.g., selecting both **1** and **2** matches level 1 or level 2 URLs).
 
-Go to the homepage (https://github.com or whatever is configured).
+Every custom button can be added, removed, or customized in the settings editor.
 
-## ? Button
+## Icons & Favorites
 
-Open the settings editor. Also can be used to see the current version.
+Each item receives a unique [Jdenticon](https://jdenticon.com/) generated from the first path segment of its URL (typically the GitHub user or organization). For example, `bob/repo1` and `bob/repo2` share the same icon so repositories from the same owner are easy to recognize at a glance. Root homepage URLs use the hostname.
 
-## Icons
+Icons are generated lazily via `IntersectionObserver` only when items enter the viewport, keeping popup startup fast even with large histories.
 
-Each item gets an icon based on the first level of the url.
+Clicking an item's icon toggles it as a **Favorite**, making it appear under the **Favorites** button and adding a colored ring around its icon (gold in dark theme, purple in light theme):
 
-For instance Bob/repo1 and Bob/repo2 will have the same icon,
-because they're both from Bob.
+![GitHop favorites](https://i.imgur.com/OQnZUAQ.jpg)
 
-Icons are generated lazily, only when they get into view,
-making it load faster.
+## Responsive Header
 
-Clicking the icons makes an item a "favorite", making it appear in the Favorites list. When an item is a favorite it gets a yellow circular border around its icon:
+When all buttons fit comfortably next to the search box, the top bar displays in a single row; otherwise it stacks cleanly into two rows:
 
-![](https://i.imgur.com/OQnZUAQ.jpg)
-
-## Responsive
-
-If there's space, the top will be displayed in a single row:
-
-![](https://i.imgur.com/hP0PVBN.jpg)
+![GitHop responsive single row](https://i.imgur.com/hP0PVBN.jpg)
 
 ## Settings
 
-Clicking the "?" button reveals the settings editor.
+Click the **?** button to open the built-in Ace JSON settings editor. From here you can press **Save** (`Ctrl+S`), **Cancel**, **Defaults** (click twice to confirm), or **Help** to view the inline reference.
 
-This can be used to make GitHop work with another source instead of GitHub.
+Settings are validated before saving. Minor JSON syntax issues (such as trailing commas) are automatically repaired when possible; unrecoverable errors are displayed in an inline banner above the editor.
 
-It can easily be adjusted to work with GitLab instead, for example.
+![GitHop settings editor](https://i.imgur.com/40uN0Ad.jpg)
 
-This can also be used to add/remove custom buttons.
+### Reference
 
-For instance you can have a Blender button with a "/blender/" path.
+| Setting | Type | Default | Description |
+| --- | --- | --- | --- |
+| `theme` | `string` | `"dark"` | Color theme: `"dark"` or `"light"`. |
+| `homepage` | `string` | `"https://github.com"` | Root URL used to match open tabs and history entries, and opened by the **Home** button. |
+| `max_results` | `integer` | `1000` | Maximum number of history entries to fetch (must be `>= 1`). Displayed count may be lower after deduplication and filtering. |
+| `history_months` | `number` | `12` | How many months back to search history. Set to `0` for no time limit. |
+| `text_mode` | `string` | `"title"` | Text shown on each item: `"title"` or `"url"`. The opposite value is shown on hover as a tooltip. |
+| `max_text_length` | `integer` | `250` | Maximum number of characters displayed per item (must be `>= 1`). |
+| `max_favorites` | `integer` | `200` | Maximum number of saved favorites. Favorites only appear if they exist in your current tabs/history. Set to `0` to disable Favorites altogether. |
+| `show_tabs` | `boolean` | `true` | Include matching open tabs from the current window in the list. |
+| `show_history` | `boolean` | `true` | Include matching browser history entries in the list. |
+| `tab_icon` | `string` | `"🟢"` | Optional prefix shown before open tab items. Set to `""` to disable. |
+| `history_icon` | `string` | `""` | Optional prefix shown before history items. |
+| `new_tab` | `boolean` | `false` | When `true`, opens items in a new tab instead of navigating the current tab. |
+| `focus_tab` | `boolean` | `true` | When `true`, clicking an item that is already open in a tab focuses that tab instead of opening a duplicate. |
+| `buttons` | `array` | *(see below)* | List of custom filter button objects. |
 
-![](https://i.imgur.com/40uN0Ad.jpg)
+### Custom Button Modes
 
->homepage (string)
+Each object in `buttons` requires a `name` and can combine any of the following rules:
 
-Them main/root website. This will be used to get the results from the history. This will open a tab to that location when the Home button is clicked.
+- **`path`** (`string`) — Matches URLs containing this substring (case-insensitive), e.g. `"/commit/"` or `"/blender/"`.
+- **`title`** (`string`) — Matches page titles containing this substring (case-insensitive).
+- **`hours`** (`number`) — Matches items visited within the last `N` hours (e.g., `24` matches items visited in the past 24 hours).
+- **`level`** (`integer`) — Matches URLs with an exact number of path segments:
+  - `0` → `https://github.com`
+  - `1` → `https://github.com/user`
+  - `2` → `https://github.com/user/repo`
+  - `3` → `https://github.com/user/repo/issues`
+- **`tooltip`** (`string`, optional) — Custom hover tooltip text. If omitted, a tooltip is generated automatically from the button's rules.
 
->max_results (integer)
-
-Maximum results to fetch from the history. The amount displayed can be less since some items get filtered.
-
->history_months (integer)
-
-How far behind in history to search for results. This could be limited by max_results and vice-versa.
-
->text_mode (string)
-
-What text to show in the items. Either "title" or "url".
-
->max_text_length (integer)
-
-How long the text in the items can be. Number of characters.
-
->max_favorites (integer)
-
-How many favorite items to keep stored.
-Favorite items will only show if the items are still in the browser history.
-Setting this to 0 will remove the Favorites feature all together.
-
->new_tab (boolean)
-
-If true items will be opened in a new tab.
-
-By default this is false, which means items open on the same tab.
-
->buttons (list of objects)
-
-A list of custom buttons. For instance:
-
-```json
-"buttons": [
-  {"name": "Tags", "path": "/tag/"},
-  {"name": "Day", "hours": 24},
-  {"name": "1", "level": 1}
-]
-```
-
-Buttons can have these modes.
-
->path
-
-This will match items that contain the defined path inside the URL.
-For instance /code/ will match something/code/myrepo/etc
-
->title
-
-This will match with the title content.
-This is the visible text on the items.
-
->hours
-
-This will match items that were visited before the hours defined.
-For instance an item visited 30 minutes ago will match with hours: 1.
-An item visited 3 hours ago won't match that.
-
->level
-
-This will match items that contain the right number of slashes.
-For instance aa/bb/cc will match a level of 3.
-
-Modes can be combined for more precise results:
+Modes can be combined inside a single button:
 
 ```json
 {
-  "name": "Test",
-  "path": "/cat/",
+  "name": "Recent Repos",
   "hours": 24,
   "level": 2
 }
 ```
 
-### JSON
+### Default Configuration
 
-Settings must be valid json.
-If there's a parsing error, a message with the specific error will show.
-Invalid json will be attempted to be fixed automatically, but won't work in all cases.
+```json
+{
+  "theme": "dark",
+  "homepage": "https://github.com",
+  "max_results": 1000,
+  "history_months": 12,
+  "text_mode": "title",
+  "max_text_length": 250,
+  "max_favorites": 200,
+  "show_tabs": true,
+  "show_history": true,
+  "tab_icon": "🟢",
+  "history_icon": "",
+  "new_tab": false,
+  "focus_tab": true,
+  "buttons": [
+    {"name": "Commits", "path": "/commit/"},
+    {"name": "Issues", "path": "/issues/"},
+    {"name": "Discussions", "path": "/discussions/"},
+    {"name": "Pulls", "path": "/pull/"},
+    {"name": "Tags", "path": "/tag/"},
+    {"name": "Day", "hours": 24},
+    {"name": "1", "level": 1},
+    {"name": "2", "level": 2}
+  ]
+}
+```
 
-## Intersection Observer
+### Example: Using GitHop with GitLab
 
-Instead of fully building all the items in the list, an intersection observer is used
-to detect when an item becomes visible, to fill it with the remaining heavy components.
-This makes loading times faster.
+GitHop can easily be adapted to another forge or website by changing `homepage` and `buttons`:
+
+```json
+{
+  "homepage": "https://gitlab.com",
+  "buttons": [
+    {"name": "Commits", "path": "/-/commit/"},
+    {"name": "Issues", "path": "/-/issues/"},
+    {"name": "MRs", "path": "/-/merge_requests/"},
+    {"name": "Tags", "path": "/-/tags/"},
+    {"name": "Day", "hours": 24},
+    {"name": "2", "level": 2}
+  ]
+}
+```
+
+## License
+
+[GPL-3.0](LICENSE)
