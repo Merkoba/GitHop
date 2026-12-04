@@ -4,7 +4,7 @@ A fast [Firefox add-on](https://addons.mozilla.org/en-US/firefox/addon/githop/) 
 
 All data comes locally from Firefox's tabs and history APIs — GitHop makes **zero network requests**.
 
-![GitHop popup](https://i.imgur.com/jlnofQx.jpg)
+![GitHop popup](image_1.png)
 
 ## Features
 
